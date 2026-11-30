@@ -7,14 +7,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{--court:#0c1b3a;--court2:#13295a;--line:#e9eefc;--ball:#ff7a1a;--seg:#ff4d3d;--ok:#37d67a;--mute:#8fa0c8;--card:#16306a}
+:root{--court:#0c1b3a;--court2:#13295a;--line:#e9eefc;--ball:#ff7a1a;--seg:#ff4d3d;--ok:#37d67a;--mute:#8fa0c8}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--court);color:var(--line);font-family:Barlow,system-ui,sans-serif;font-weight:500}
-body{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));
- background:radial-gradient(circle at 50% -10%,var(--court2),var(--court) 60%);min-height:100vh}
+body{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));background:radial-gradient(circle at 50% -10%,var(--court2),var(--court) 60%);min-height:100vh}
 h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.02em;margin:0}
-h1{font-size:2rem}h2{font-size:1.3rem}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:2rem}h2{font-size:1.25rem;margin-bottom:8px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .pill{font-size:.85rem;padding:6px 12px;border-radius:99px;border:1.5px solid var(--mute);background:none;color:var(--line);font-family:inherit}
 .pill.on{border-color:var(--ok);color:var(--ok)}
 .panel{border:2px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px;background:rgba(10,20,50,.55)}
@@ -22,220 +21,266 @@ h1{font-size:2rem}h2{font-size:1.3rem}
 button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:6px;padding:14px;color:#fff;background:var(--ball)}
 button:disabled{opacity:.4}button.ghost{background:none;border:2px solid var(--line)}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.full{width:100%}.row{display:flex;gap:10px}.row>*{flex:1}
+.full{width:100%}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
 .diff button{background:none;border:2px solid var(--mute);color:var(--line)}
 .diff button.sel{border-color:var(--ball);background:var(--ball);color:#fff}
-table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
-td,th{padding:6px 4px;border-bottom:1px solid #2a4380;text-align:left;font-weight:500}th{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td,th{padding:7px 4px;border-bottom:1px solid #2a4380;text-align:left;font-weight:500}th{color:var(--mute)}
+tr.me td{color:var(--ball);font-weight:700}
 input{width:100%;font:inherit;padding:12px;border-radius:6px;border:2px solid var(--mute);background:var(--court);color:var(--line);margin-bottom:8px}
 .hide{display:none!important}
-/* play screen */
+.streak{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.streak .big{font-size:2.6rem;color:var(--ball);line-height:1}
+.fr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #2a4380}
+.fr button{padding:6px 10px;font-size:.8rem;flex:0 0 auto}
 .clock{font-family:"Share Tech Mono",monospace;font-size:6.5rem;line-height:1;text-align:center;color:var(--seg);text-shadow:0 0 18px rgba(255,77,61,.55);margin:6px 0}
-.clock.low{animation:pulse .5s infinite alternate}
-@keyframes pulse{to{opacity:.45}}
+.clock.low{animation:pulse .5s infinite alternate}@keyframes pulse{to{opacity:.45}}
 .rd{text-align:center}.rd .big{font-size:1.6rem}
 .pips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .pip{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--mute);transition:.15s}
 .pip.made{background:var(--ball);border-color:var(--ball);box-shadow:0 0 14px var(--ball)}
 .count{font-family:Anton;font-size:3rem;text-align:center}
-.arc{height:70px;border:2px solid #2a4380;border-top:0;border-radius:0 0 140px 140px;margin:6px 30px 12px}
+.arc{height:60px;border:2px solid #2a4380;border-top:0;border-radius:0 0 140px 140px;margin:6px 30px 12px}
 .flash{animation:fl .35s}@keyframes fl{from{background:rgba(55,214,122,.45)}}
-.banner{text-align:center;padding:26px 8px}.banner .big{font-size:2.4rem}
+.banner{text-align:center;padding:22px 8px}.banner .big{font-size:2.3rem}
 .win{color:var(--ok)}.lose{color:var(--seg)}
 @media (prefers-reduced-motion:reduce){.clock.low,.flash{animation:none}}
 </style>
 </head>
 <body>
 <div class="top"><h1>Hoop Shot Clock</h1><button class="pill" id="conn">Connect hoop</button></div>
-<div class="muted" id="feed" style="margin:-6px 0 6px">Hoop feed: not connected</div>
-<pre class="muted" id="dbg" style="font-size:.75rem;white-space:pre-wrap;max-height:90px;overflow:auto;margin:0 0 6px"></pre>
-<button class="ghost" id="readBtn" style="padding:6px 10px;font-size:.8rem;margin-bottom:12px">Read hoop score</button>
+<div class="muted" id="feed" style="margin-bottom:6px">Hoop: not connected</div>
+<pre class="muted" id="dbg" style="font-size:.75rem;white-space:pre-wrap;max-height:70px;overflow:auto;margin:0 0 6px"></pre>
+<button class="ghost" id="readBtn" style="padding:6px 10px;font-size:.8rem;margin-bottom:12px">Read raw hoop state</button>
 
-<!-- LOBBY -->
 <section id="lobby">
  <div class="panel">
   <h2>Pick a difficulty</h2>
-  <div class="row diff" style="margin:12px 0"><button id="dEasy" class="sel">Easy</button><button id="dHard">Hard</button></div>
+  <div class="row diff" style="margin-bottom:10px"><button id="dEasy" class="sel">Easy</button><button id="dHard">Hard</button></div>
   <div class="muted" id="ruleText"></div>
   <div class="arc"></div>
-  <button class="full" id="startBtn">Start game</button>
-  <button class="full ghost hide" id="simBtn" style="margin-top:10px">Test shot (no hoop connected)</button>
+  <button class="full" id="startBtn" disabled>Connect the hoop to start</button>
+  <div class="muted" style="margin-top:8px">The hoop runs the game. You can also use its own buttons.</div>
  </div>
- <div class="panel" id="acct">
-  <div id="out">
-   <div class="muted" style="margin-bottom:8px">Sign in to save your games. Guests can still play.</div>
-   <input id="email" type="email" placeholder="Email" autocomplete="email">
-   <input id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
-   <div class="row"><button id="inBtn">Sign in</button><button id="upBtn" class="ghost">Sign up</button></div>
-   <div class="muted" id="amsg" style="margin-top:8px"></div>
+
+ <div class="panel" id="out">
+  <div class="muted" style="margin-bottom:8px">Sign in to save games, add friends, and build a daily streak.</div>
+  <input id="email" type="email" placeholder="Email" autocomplete="email">
+  <input id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+  <div class="row"><button id="inBtn">Sign in</button><button id="upBtn" class="ghost">Sign up</button></div>
+  <div class="muted" id="amsg" style="margin-top:8px"></div>
+ </div>
+
+ <div id="inn" class="hide">
+  <div class="panel hide" id="nameBox">
+   <h2>Choose a username</h2>
+   <div class="muted" style="margin-bottom:8px">3 to 20 letters, numbers or underscores. Friends find you by this.</div>
+   <input id="uname" placeholder="username" autocapitalize="none" autocomplete="off">
+   <button class="full" id="nameBtn">Save username</button>
+   <div class="muted" id="nmsg" style="margin-top:8px"></div>
   </div>
-  <div id="inn" class="hide">
-   <div class="row" style="align-items:center"><div class="muted" id="who"></div><button class="ghost" id="outBtn" style="flex:0 0 auto;padding:8px 12px">Sign out</button></div>
-   <h2 style="margin-top:12px">Your games</h2>
-   <div class="muted" id="sum">No games yet. Play one!</div>
-   <table id="hist"></table>
+  <div id="social" class="hide">
+   <div class="panel">
+    <div class="streak"><div class="big" id="streakNum">0</div><div><b>day streak</b><div class="muted" id="streakNote"></div></div></div>
+    <h2>Leaderboard</h2>
+    <table><thead><tr><th>#</th><th>Player</th><th>Best</th><th>Streak</th></tr></thead><tbody id="lbody"></tbody></table>
+    <div class="muted" style="margin-top:6px">Best = most shots in a single game.</div>
+   </div>
+   <div class="panel">
+    <h2>Friends</h2>
+    <div class="row"><input id="fname" placeholder="Add by username" autocapitalize="none" style="margin:0"><button id="addBtn" style="flex:0 0 auto">Add</button></div>
+    <div class="muted" id="fmsg" style="margin:6px 0"></div>
+    <div id="flist"></div>
+   </div>
   </div>
+  <div class="row" style="margin-bottom:14px"><div class="muted" id="who"></div><button class="ghost" id="outBtn" style="flex:0 0 auto;padding:8px 12px">Sign out</button></div>
  </div>
 </section>
 
-<!-- PLAY -->
 <section id="play" class="hide">
  <div class="panel" id="board">
   <div class="rd"><div class="big" id="rdLabel"></div><div class="muted" id="goal"></div></div>
-  <div class="clock" id="clock">30.0</div>
+  <div class="clock" id="clock">0.0</div>
   <div class="count"><span id="made">0</span> / <span id="need">0</span></div>
   <div class="pips" id="pips"></div>
   <div class="muted" style="text-align:center">Total shots: <span id="total">0</span></div>
  </div>
- <div id="bannerBox" class="panel banner hide"><div class="big" id="bannerTxt"></div><div class="muted" id="bannerSub"></div></div>
- <div class="row"><button class="ghost" id="quitBtn">Quit game</button><button class="ghost hide" id="simBtn2">Test shot</button></div>
+ <div id="bannerBox" class="panel banner hide"><div class="big" id="bannerTxt"></div></div>
+ <button class="ghost full" id="quitBtn">Quit game</button>
 </section>
 
-<!-- RESULT -->
 <section id="result" class="hide">
  <div class="panel banner"><div class="big" id="resTitle"></div><div id="resText" style="margin:10px 0"></div><div class="muted" id="saveMsg"></div></div>
- <button class="full" id="againBtn">Play again</button>
+ <button class="full" id="againBtn">Back to lobby</button>
 </section>
 
 <script>
-// ---------- Config ----------
 const SUPABASE_URL="https://vgfmsvszftckasxjyabf.supabase.co";
 const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZnZm1zdnN6ZnRja2FzeGp5YWJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMjIzMTQsImV4cCI6MjEwODY5ODMxNH0.bcWp1u_6aVAqPWoEvhNEd5r6aSXd4-_82QFIT3UDN1M";
 const SERVICE_UUID="4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-const SENSOR_CHAR_UUID="beb5483e-36e1-4688-b7f5-ea07361b26a8";  // break-beam notify
-const LED_CHAR_UUID="d1e2f3a4-0000-4a5b-9c8d-123456789abc";     // green LED write
-const SCORE_CHAR_UUID="b4d42e04-5c44-49e5-bd10-e4ac9912088d";   // running shot total (backup signal)
-// Game rules from the team proposal: [shots needed, seconds] per round
-const RULES={easy:[[3,30],[5,25],[7,20]],hard:[[5,30],[7,25],[9,20]]};
-const SHOT_MSG=/ball|detect|broken|shot|press/i, NOT_SHOT=/clear/i, DEBOUNCE_MS=400;
+const STATE_UUID="c0de0001-0000-4a5b-9c8d-123456789abc";   // ESP32 -> phone: game state
+const CMD_UUID="c0de0002-0000-4a5b-9c8d-123456789abc";     // phone -> ESP32: commands
+const RULES={easy:[[3,30],[5,25],[7,20]],hard:[[5,30],[7,25],[9,20]]};  // display only; the ESP32 enforces the real rules
 
-const $=id=>document.getElementById(id), show=(id,on)=>$(id).classList.toggle("hide",!on);
+const $=id=>document.getElementById(id),show=(id,on)=>$(id).classList.toggle("hide",!on);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=()=>new Date().toLocaleDateString("en-CA");
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-let user=null, diff="easy", G=null, ledChar=null, device=null, lastShot=0, timer=null, lastScore=0, nMsg=0;
-// Works with the text score ("5") and with a raw 4-byte integer from the original sketch
-function parseScore(v){
-  const t=new TextDecoder().decode(v).trim();
-  if(/^\d+$/.test(t))return parseInt(t,10);
-  return v.byteLength>=4?v.getUint32(0,true):v.getUint8(0);
-}
-function feed(t){nMsg++;$("feed").textContent="Hoop feed: "+t+"  ("+nMsg+" events)";
-  const d=$("dbg");d.textContent=new Date().toLocaleTimeString()+"  "+t+"\n"+d.textContent}
+let user=null,me=null,device=null,stateChar=null,cmdChar=null,cur=null,screenNow="lobby",nMsg=0;
 
-function screen(name){["lobby","play","result"].forEach(s=>show(s,s===name))}
-function ruleText(){return RULES[diff].map((r,i)=>"Round "+(i+1)+": "+r[0]+" shots in "+r[1]+"s").join("  |  ")}
-function setDiff(d){diff=d;$("dEasy").classList.toggle("sel",d==="easy");$("dHard").classList.toggle("sel",d==="hard");$("ruleText").textContent=ruleText()}
-$("dEasy").onclick=()=>setDiff("easy");$("dHard").onclick=()=>setDiff("hard");setDiff("easy");
+function feed(t){nMsg++;$("feed").textContent="Hoop: "+t;const d=$("dbg");d.textContent=new Date().toLocaleTimeString()+"  "+t+"\n"+d.textContent}
+function screen(n){screenNow=n;["lobby","play","result"].forEach(s=>show(s,s===n))}
+function setDiff(d){$("dEasy").classList.toggle("sel",d==="easy");$("dHard").classList.toggle("sel",d==="hard");
+  $("ruleText").textContent=RULES[d].map((r,i)=>"Round "+(i+1)+": "+r[0]+" shots in "+r[1]+"s").join("  |  ")}
+setDiff("easy");
 
-// ---------- Game engine ----------
-function startGame(){
-  G={round:0,made:0,total:0,phase:"between",endAt:0};
-  screen("play");beginRound();
+// ---------- Hoop connection: the ESP32 owns the game, the app reads state and sends commands ----------
+async function cmd(c){
+  if(!cmdChar){feed("connect the hoop first");return}
+  try{await cmdChar.writeValue(new TextEncoder().encode(c))}catch(e){feed("command failed: "+e.message)}
 }
-function beginRound(){
-  const [need,limit]=RULES[diff][G.round];
-  Object.assign(G,{need,limit,made:0,phase:"between"});
-  $("rdLabel").textContent="Round "+(G.round+1)+" of "+RULES[diff].length;
-  $("goal").textContent="Make "+need+" in "+limit+" seconds";
-  $("need").textContent=need;$("clock").textContent=limit.toFixed(1);
-  show("bannerBox",true);$("bannerTxt").textContent="Get ready";$("bannerSub").textContent=need+" shots, "+limit+" seconds";
-  renderPips();render();clearInterval(timer);
-  setTimeout(()=>{if(!G||G.phase!=="between")return;
-    G.phase="play";G.endAt=Date.now()+limit*1000;show("bannerBox",false);
-    timer=setInterval(tick,100);},2200);
+$("dEasy").onclick=()=>{setDiff("easy");cmd("e")};
+$("dHard").onclick=()=>{setDiff("hard");cmd("h")};
+$("startBtn").onclick=()=>cmd("S");
+$("quitBtn").onclick=()=>cmd("Q");
+$("againBtn").onclick=()=>cmd("Q");
+
+function parseState(t){
+  const a=t.split(",");
+  return{ph:a[0],diff:a[1]==="H"?"hard":"easy",round:+a[2],need:+a[3],made:+a[4],total:+a[5],ms:+a[6],gid:+a[7],limit:+a[8]};
 }
-function tick(){
-  const left=Math.max(0,G.endAt-Date.now());
-  $("clock").textContent=(left/1000).toFixed(1);
-  $("clock").classList.toggle("low",left<5000);
-  if(left<=0)finish(false);
-}
-function renderPips(){$("pips").innerHTML=Array.from({length:G.need},(_,i)=>'<div class="pip" id="p'+i+'"></div>').join("")}
-function render(){$("made").textContent=G.made;$("total").textContent=G.total;
-  for(let i=0;i<G.need;i++)$("p"+i)&&$("p"+i).classList.toggle("made",i<G.made)}
-function onShot(){
-  if(!G||G.phase!=="play"){feed("shot seen but not counted: start a game and wait for the clock");return}
-  const now=Date.now();if(now-lastShot<DEBOUNCE_MS)return;lastShot=now;
-  G.made++;G.total++;render();
-  const b=$("board");b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash");
-  if(navigator.vibrate)navigator.vibrate(60);flashLed();
-  if(G.made>=G.need){
-    clearInterval(timer);G.phase="between";
-    if(G.round===RULES[diff].length-1)return finish(true);
-    G.round++;show("bannerBox",true);$("bannerTxt").textContent="Round cleared";$("bannerSub").textContent="Next round starting";
-    setTimeout(beginRound,1200);
+function applyState(S){
+  const prev=cur;cur=S;
+  if(S.ph==="I"){if(screenNow!=="lobby")screen("lobby");setDiff(S.diff);return}
+  if(S.ph==="W"||S.ph==="L"){if(screenNow!=="result")showResult(S);return}
+  if(screenNow!=="play")screen("play");
+  $("rdLabel").textContent="Round "+S.round+" of 3";
+  $("goal").textContent="Make "+S.need+" in "+S.limit+" seconds";
+  $("need").textContent=S.need;$("made").textContent=S.made;$("total").textContent=S.total;
+  $("clock").textContent=(S.ms/1000).toFixed(1);
+  $("clock").classList.toggle("low",S.ph==="P"&&S.ms<5000);
+  if($("pips").children.length!==S.need)$("pips").innerHTML=Array.from({length:S.need},()=>'<div class="pip"></div>').join("");
+  [...$("pips").children].forEach((p,i)=>p.classList.toggle("made",i<S.made));
+  show("bannerBox",S.ph!=="P");
+  $("bannerTxt").textContent=S.ph==="G"?"Get ready":"Round cleared";
+  if(prev&&prev.gid===S.gid&&S.made>prev.made){
+    const b=$("board");b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash");
+    if(navigator.vibrate)navigator.vibrate(60);
   }
 }
-async function finish(won){
-  clearInterval(timer);if(!G)return;G.phase="over";
-  const cleared=won?RULES[diff].length:G.round;
+function showResult(S){
+  const won=S.ph==="W",cleared=won?3:Math.max(0,S.round-1);
   $("resTitle").textContent=won?"You cleared every round":"Time is up";
   $("resTitle").className="big "+(won?"win":"lose");
-  $("resText").textContent=(won?"All "+cleared+" rounds":"Rounds cleared: "+cleared)+" on "+diff+". Total shots made: "+G.total+".";
+  $("resText").textContent=(won?"All 3 rounds":"Rounds cleared: "+cleared)+" on "+S.diff+". Total shots made: "+S.total+".";
   $("saveMsg").textContent="";screen("result");
   if(navigator.vibrate)navigator.vibrate(won?[80,60,80]:300);
-  if(user){
-    const {error}=await db.from("game_sessions").insert({difficulty:diff,rounds_cleared:cleared,total_shots:G.total,won});
-    $("saveMsg").textContent=error?"Could not save: "+error.message:"Game saved to your account.";
-    loadHistory();
-  }else $("saveMsg").textContent="Sign in on the home screen to save games.";
+  saveGame(S,won,cleared);
 }
-$("startBtn").onclick=startGame;
-$("quitBtn").onclick=()=>{clearInterval(timer);G=null;screen("lobby")};
-$("againBtn").onclick=()=>screen("lobby");
-$("simBtn").onclick=$("simBtn2").onclick=onShot;
+async function saveGame(S,won,cleared){
+  if(!user){$("saveMsg").textContent="Sign in on the lobby screen to save games.";return}
+  let saved=0;try{saved=+localStorage.getItem("savedGid")||0}catch(_){}
+  if(S.gid===saved){$("saveMsg").textContent="Game already saved.";return}
+  const {error}=await db.from("game_sessions").insert({difficulty:S.diff,rounds_cleared:cleared,total_shots:S.total,won,play_date:today()});
+  if(error){$("saveMsg").textContent="Could not save: "+error.message;return}
+  try{localStorage.setItem("savedGid",String(S.gid))}catch(_){}
+  $("saveMsg").textContent="Game saved to your account.";
+  if(me)refreshSocial();
+}
 
-// ---------- Bluetooth ----------
-async function flashLed(){if(!ledChar)return;try{const e=new TextEncoder();await ledChar.writeValue(e.encode("1"));setTimeout(()=>ledChar&&ledChar.writeValue(e.encode("0")).catch(()=>{}),300)}catch(_){}}
-function setConn(on){$("conn").textContent=on?"Hoop connected":"Connect hoop";$("conn").classList.toggle("on",on);
-  show("simBtn",!on);show("simBtn2",!on)}
-setConn(false);
+function setConn(on){
+  $("conn").textContent=on?"Hoop connected":"Connect hoop";$("conn").classList.toggle("on",on);
+  $("startBtn").disabled=!on;$("startBtn").textContent=on?"Start game":"Connect the hoop to start";
+}
 if(!navigator.bluetooth){$("conn").disabled=true;$("conn").textContent="Bluetooth unavailable (use Chrome or Bluefy)"}
 $("conn").onclick=async()=>{
   if(device&&device.gatt.connected){device.gatt.disconnect();return}
   try{
     device=await navigator.bluetooth.requestDevice({filters:[{services:[SERVICE_UUID]}]});
-    device.addEventListener("gattserverdisconnected",()=>{ledChar=null;setConn(false)});
+    device.addEventListener("gattserverdisconnected",()=>{
+      clearInterval(window._pt);stateChar=cmdChar=null;cur=null;setConn(false);screen("lobby");feed("disconnected")});
     const svc=await (await device.gatt.connect()).getPrimaryService(SERVICE_UUID);
-    ledChar=await svc.getCharacteristic(LED_CHAR_UUID).catch(()=>null);
-    // Score method: no notifications needed. Read the hoop score and count every increase as a shot.
-    const sc=await svc.getCharacteristic(SCORE_CHAR_UUID);
-    window._s=sc;clearInterval(window._pt);
-    lastScore=parseScore(await sc.readValue());
-    feed("score characteristic found, hoop score is "+lastScore+" (checking every 150 ms)");
-    let busy=false;
+    stateChar=await svc.getCharacteristic(STATE_UUID);
+    cmdChar=await svc.getCharacteristic(CMD_UUID);
+    const dec=v=>new TextDecoder().decode(v);
+    applyState(parseState(dec(await stateChar.readValue())));
+    setConn(true);feed("connected, reading game state every 150 ms");
+    // Read the state on a timer: more reliable than notifications across browsers
+    clearInterval(window._pt);let busy=false;
     window._pt=setInterval(async()=>{
-      if(busy||!device||!device.gatt.connected)return;busy=true;
-      try{
-        const n=parseScore(await sc.readValue());
-        if(n<lastScore)lastScore=n;                 // hoop was reset
-        if(n>lastScore){lastScore=n;feed("hoop score is now "+n);onShot()}
-      }catch(e){feed("read failed: "+e.message)}
+      if(busy||!stateChar||!device.gatt.connected)return;busy=true;
+      try{applyState(parseState(dec(await stateChar.readValue())))}catch(e){feed("read failed: "+e.message)}
       busy=false;},150);
-    setConn(true);
   }catch(e){setConn(false);feed("connect failed: "+e.message)}
 };
+$("readBtn").onclick=async()=>{
+  if(!stateChar||!device||!device.gatt.connected){feed("not connected");return}
+  try{feed("raw state: "+new TextDecoder().decode(await stateChar.readValue()))}catch(e){feed("read failed: "+e.message)}
+};
+window.addEventListener("error",e=>feed("script error: "+e.message));
+window.addEventListener("unhandledrejection",e=>feed("error: "+(e.reason&&e.reason.message||e.reason)));
 
-// ---------- Accounts and history ----------
-async function loadHistory(){
-  const {data,error}=await db.from("game_sessions").select("difficulty,rounds_cleared,total_shots,won,created_at").order("created_at",{ascending:false}).limit(50);
-  if(error||!data)return;
-  const wins=data.filter(g=>g.won).length,best=data.reduce((m,g)=>Math.max(m,g.total_shots),0);
-  $("sum").textContent=data.length?data.length+" games, "+wins+" full clears, best "+best+" shots":"No games yet. Play one!";
-  $("hist").innerHTML=data.length?"<tr><th>Date</th><th>Mode</th><th>Rounds</th><th>Shots</th></tr>"+data.slice(0,5).map(g=>
-   "<tr><td>"+new Date(g.created_at).toLocaleDateString()+"</td><td>"+g.difficulty+"</td><td>"+g.rounds_cleared+"/3</td><td>"+g.total_shots+"</td></tr>").join(""):"";
+// ---------- Accounts, friends, leaderboard, streak ----------
+async function session(s){
+  user=s?s.user:null;me=null;show("out",!user);show("inn",!!user);
+  if(!user)return;
+  $("who").textContent=user.email;
+  const {data}=await db.from("profiles").select("username").eq("user_id",user.id).maybeSingle();
+  me=data;show("nameBox",!me);show("social",!!me);
+  if(me)refreshSocial();
 }
-function session(s){user=s?s.user:null;show("out",!user);show("inn",!!user);if(user){$("who").textContent=user.email;loadHistory()}}
 db.auth.getSession().then(({data})=>session(data.session));
-db.auth.onAuthStateChange((_e,s)=>session(s));
+db.auth.onAuthStateChange((_e,s)=>{if(!s||!user||s.user.id!==user.id)session(s)});
 $("inBtn").onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("pw").value});$("amsg").textContent=error?error.message:""};
 $("upBtn").onclick=async()=>{const {data,error}=await db.auth.signUp({email:$("email").value,password:$("pw").value});
   $("amsg").textContent=error?error.message:(!data.session?"Account created. Confirm your email, then sign in.":"")};
 $("outBtn").onclick=()=>db.auth.signOut();
-$("readBtn").onclick=async()=>{
-  if(!window._s||!device||!device.gatt.connected){feed("not connected");return}
-  try{feed("read hoop score: "+parseScore(await window._s.readValue()))}catch(e){feed("read failed: "+e.message)}};
-window.addEventListener("error",e=>feed("script error: "+e.message));
-window.addEventListener("unhandledrejection",e=>feed("error: "+(e.reason&&e.reason.message||e.reason)));
+
+$("nameBtn").onclick=async()=>{
+  const n=$("uname").value.trim().toLowerCase();
+  if(!/^[a-z0-9_]{3,20}$/.test(n)){$("nmsg").textContent="Use 3 to 20 letters, numbers or underscores.";return}
+  const {error}=await db.from("profiles").insert({user_id:user.id,username:n});
+  if(error){$("nmsg").textContent=error.code==="23505"?"That username is taken.":error.message;return}
+  $("nmsg").textContent="";session({user});
+};
+
+async function refreshSocial(){
+  const [lb,fr]=await Promise.all([db.rpc("friend_leaderboard"),db.rpc("my_friends")]);
+  if(lb.data){
+    const mine=lb.data.find(r=>r.is_me);
+    $("streakNum").textContent=mine?mine.streak:0;
+    $("streakNote").textContent=mine&&mine.last_played===today()?"Played today. Streak is safe.":"Play a game today to keep it going.";
+    $("lbody").innerHTML=lb.data.map((r,i)=>"<tr"+(r.is_me?' class="me"':"")+"><td>"+(i+1)+"</td><td>"+esc(r.username)+(r.is_me?" (you)":"")+"</td><td>"+r.best_shots+"</td><td>"+r.streak+"</td></tr>").join("");
+  }
+  if(fr.data){
+    $("flist").innerHTML=fr.data.map(f=>{
+      let act;
+      if(f.status==="accepted")act='<button class="ghost" data-act="del" data-id="'+f.id+'">Remove</button>';
+      else if(f.incoming)act='<span><button data-act="ok" data-id="'+f.id+'">Accept</button> <button class="ghost" data-act="del" data-id="'+f.id+'">Decline</button></span>';
+      else act='<span class="muted">Requested</span> <button class="ghost" data-act="del" data-id="'+f.id+'">Cancel</button>';
+      return '<div class="fr"><span>'+esc(f.username)+'</span>'+act+'</div>';
+    }).join("")||'<div class="muted">No friends yet. Add one by username.</div>';
+  }
+}
+$("flist").onclick=async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const id=+b.dataset.id;
+  const {error}=b.dataset.act==="ok"
+    ?await db.from("friendships").update({status:"accepted"}).eq("id",id)
+    :await db.from("friendships").delete().eq("id",id);
+  if(error)$("fmsg").textContent=error.message;
+  refreshSocial();
+};
+$("addBtn").onclick=async()=>{
+  const n=$("fname").value.trim().toLowerCase();if(!n)return;
+  const {data:p}=await db.from("profiles").select("user_id").eq("username",n).maybeSingle();
+  if(!p){$("fmsg").textContent="No player with that username.";return}
+  if(p.user_id===user.id){$("fmsg").textContent="That is you.";return}
+  const {error}=await db.from("friendships").insert({addressee:p.user_id});
+  $("fmsg").textContent=error?(error.code==="23505"?"Already requested, or already friends.":error.message):"Request sent.";
+  if(!error)$("fname").value="";
+  refreshSocial();
+};
 </script>
 </body>
 </html>
