@@ -55,8 +55,9 @@ input{width:100%;font:inherit;padding:12px;border-radius:6px;border:2px solid va
 
 <section id="lobby">
  <div class="panel">
-  <h2>Pick a difficulty</h2>
-  <div class="row diff" style="margin-bottom:10px"><button id="dEasy" class="sel">Easy</button><button id="dHard">Hard</button></div>
+  <h2>Difficulty</h2>
+  <div class="big" id="diffName" style="font-size:2.2rem;color:var(--ball)"></div>
+  <div class="muted" style="margin-bottom:8px">Set with the difficulty button on the hoop.</div>
   <div class="muted" id="ruleText"></div>
   <div class="arc"></div>
   <button class="full" id="startBtn" disabled>Connect the hoop to start</button>
@@ -130,17 +131,16 @@ let user=null,me=null,device=null,stateChar=null,cmdChar=null,cur=null,screenNow
 
 function feed(t){nMsg++;$("feed").textContent="Hoop: "+t;const d=$("dbg");d.textContent=new Date().toLocaleTimeString()+"  "+t+"\n"+d.textContent}
 function screen(n){screenNow=n;["lobby","play","result"].forEach(s=>show(s,s===n))}
-function setDiff(d){$("dEasy").classList.toggle("sel",d==="easy");$("dHard").classList.toggle("sel",d==="hard");
-  $("ruleText").textContent=RULES[d].map((r,i)=>"Round "+(i+1)+": "+r[0]+" shots in "+r[1]+"s").join("  |  ")}
-setDiff("easy");
+function setDiff(d){
+  $("diffName").textContent=d?d[0].toUpperCase()+d.slice(1):"Not connected";
+  $("ruleText").textContent=d?RULES[d].map((r,i)=>"Round "+(i+1)+": "+r[0]+" shots in "+r[1]+"s").join("  |  "):"Connect the hoop to see its current difficulty."}
+setDiff(null);
 
 // ---------- Hoop connection: the ESP32 owns the game, the app reads state and sends commands ----------
 async function cmd(c){
   if(!cmdChar){feed("connect the hoop first");return}
   try{await cmdChar.writeValue(new TextEncoder().encode(c))}catch(e){feed("command failed: "+e.message)}
 }
-$("dEasy").onclick=()=>{setDiff("easy");cmd("e")};
-$("dHard").onclick=()=>{setDiff("hard");cmd("h")};
 $("startBtn").onclick=()=>cmd("S");
 $("quitBtn").onclick=()=>cmd("Q");
 $("againBtn").onclick=()=>cmd("Q");
@@ -154,7 +154,7 @@ function applyState(S){
   if(S.ph==="I"){if(screenNow!=="lobby")screen("lobby");setDiff(S.diff);return}
   if(S.ph==="W"||S.ph==="L"){if(screenNow!=="result")showResult(S);return}
   if(screenNow!=="play")screen("play");
-  $("rdLabel").textContent="Round "+S.round+" of 3";
+  $("rdLabel").textContent="Round "+S.round+" of 3 ("+S.diff+")";
   $("goal").textContent="Make "+S.need+" in "+S.limit+" seconds";
   $("need").textContent=S.need;$("made").textContent=S.made;$("total").textContent=S.total;
   $("clock").textContent=(S.ms/1000).toFixed(1);
@@ -198,7 +198,7 @@ $("conn").onclick=async()=>{
   try{
     device=await navigator.bluetooth.requestDevice({filters:[{services:[SERVICE_UUID]}]});
     device.addEventListener("gattserverdisconnected",()=>{
-      clearInterval(window._pt);stateChar=cmdChar=null;cur=null;setConn(false);screen("lobby");feed("disconnected")});
+      clearInterval(window._pt);stateChar=cmdChar=null;cur=null;setConn(false);setDiff(null);screen("lobby");feed("disconnected")});
     const svc=await (await device.gatt.connect()).getPrimaryService(SERVICE_UUID);
     stateChar=await svc.getCharacteristic(STATE_UUID);
     cmdChar=await svc.getCharacteristic(CMD_UUID);
