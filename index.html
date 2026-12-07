@@ -57,11 +57,9 @@ input{width:100%;font:inherit;padding:12px;border-radius:6px;border:2px solid va
  <div class="panel">
   <h2>Difficulty</h2>
   <div class="big" id="diffName" style="font-size:2.2rem;color:var(--ball)"></div>
-  <div class="muted" style="margin-bottom:8px">Set with the difficulty button on the hoop.</div>
-  <div class="muted" id="ruleText"></div>
+  <div class="muted" id="ruleText" style="min-height:2.6em"></div>
   <div class="arc"></div>
-  <button class="full" id="startBtn" disabled>Connect the hoop to start</button>
-  <div class="muted" style="margin-top:8px">The hoop runs the game. You can also use its own buttons.</div>
+  <div id="prompt" style="text-align:center;font-weight:700"></div>
  </div>
 
  <div class="panel" id="out">
@@ -106,8 +104,8 @@ input{width:100%;font:inherit;padding:12px;border-radius:6px;border:2px solid va
   <div class="pips" id="pips"></div>
   <div class="muted" style="text-align:center">Total shots: <span id="total">0</span></div>
  </div>
- <div id="bannerBox" class="panel banner hide"><div class="big" id="bannerTxt"></div></div>
- <button class="ghost full" id="quitBtn">Quit game</button>
+ <div id="bannerBox" class="panel banner hide"><div class="big" id="bannerTxt"></div><div class="muted" id="bannerSub" style="margin-top:6px"></div></div>
+ <div class="muted" id="playHint" style="text-align:center">The game is played on the hoop. This screen follows along.</div>
 </section>
 
 <section id="result" class="hide">
@@ -119,42 +117,41 @@ input{width:100%;font:inherit;padding:12px;border-radius:6px;border:2px solid va
 const SUPABASE_URL="https://vgfmsvszftckasxjyabf.supabase.co";
 const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZnZm1zdnN6ZnRja2FzeGp5YWJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMjIzMTQsImV4cCI6MjEwODY5ODMxNH0.bcWp1u_6aVAqPWoEvhNEd5r6aSXd4-_82QFIT3UDN1M";
 const SERVICE_UUID="4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-const STATE_UUID="c0de0001-0000-4a5b-9c8d-123456789abc";   // ESP32 -> phone: game state
-const CMD_UUID="c0de0002-0000-4a5b-9c8d-123456789abc";     // phone -> ESP32: commands
-const RULES={easy:[[3,30],[5,25],[7,20]],hard:[[5,30],[7,25],[9,20]]};  // display only; the ESP32 enforces the real rules
+const STATE_UUID="c0de0001-0000-4a5b-9c8d-123456789abc";   // ESP32 -> phone: game state (the app never controls the game)
 
 const $=id=>document.getElementById(id),show=(id,on)=>$(id).classList.toggle("hide",!on);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-let user=null,me=null,device=null,stateChar=null,cmdChar=null,cur=null,screenNow="lobby",nMsg=0;
+let user=null,me=null,device=null,stateChar=null,cur=null,screenNow="lobby",nMsg=0;
 
 function feed(t){nMsg++;$("feed").textContent="Hoop: "+t;const d=$("dbg");d.textContent=new Date().toLocaleTimeString()+"  "+t+"\n"+d.textContent}
 function screen(n){screenNow=n;["lobby","play","result"].forEach(s=>show(s,s===n))}
-function setDiff(d){
-  $("diffName").textContent=d?d[0].toUpperCase()+d.slice(1):"Not connected";
-  $("ruleText").textContent=d?RULES[d].map((r,i)=>"Round "+(i+1)+": "+r[0]+" shots in "+r[1]+"s").join("  |  "):"Connect the hoop to see its current difficulty."}
-setDiff(null);
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+let resultGid=0;
 
-// ---------- Hoop connection: the ESP32 owns the game, the app reads state and sends commands ----------
-async function cmd(c){
-  if(!cmdChar){feed("connect the hoop first");return}
-  try{await cmdChar.writeValue(new TextEncoder().encode(c))}catch(e){feed("command failed: "+e.message)}
+// ---------- Hoop connection: the ESP32 runs the whole game; the app only displays its state ----------
+function setInfo(S){
+  if(!S){$("diffName").textContent="Not connected";$("ruleText").textContent="";$("prompt").textContent="Connect the hoop to follow the game.";return}
+  if(S.ph==="I"){$("diffName").textContent="No game yet";$("ruleText").textContent="";$("prompt").textContent="Press the difficulty button on the hoop to begin.";return}
+  $("diffName").textContent=cap(S.diff);
+  $("ruleText").textContent=S.rounds+" rounds. Make "+S.need+" shots in "+S.limit+" seconds to pass each round. Miss the target and the game ends.";
+  $("prompt").textContent="Press START on the hoop to play. The difficulty button changes the mode.";
 }
-$("startBtn").onclick=()=>cmd("S");
-$("quitBtn").onclick=()=>cmd("Q");
-$("againBtn").onclick=()=>cmd("Q");
+setInfo(null);
 
+// state,diff,round,rounds,target,made,msLeft,passed,won,totalShots,roundsCleared,gameId,limitSec
 function parseState(t){
   const a=t.split(",");
-  return{ph:a[0],diff:a[1]==="H"?"hard":"easy",round:+a[2],need:+a[3],made:+a[4],total:+a[5],ms:+a[6],gid:+a[7],limit:+a[8]};
+  return{ph:a[0],diff:a[1]==="H"?"hard":"normal",round:+a[2],rounds:+a[3],need:+a[4],made:+a[5],ms:+a[6],
+    passed:a[7]==="1",won:a[8]==="1",total:+a[9],cleared:+a[10],gid:+a[11],limit:+a[12]};
 }
 function applyState(S){
   const prev=cur;cur=S;
-  if(S.ph==="I"){if(screenNow!=="lobby")screen("lobby");setDiff(S.diff);return}
-  if(S.ph==="W"||S.ph==="L"){if(screenNow!=="result")showResult(S);return}
-  if(screenNow!=="play")screen("play");
-  $("rdLabel").textContent="Round "+S.round+" of 3 ("+S.diff+")";
+  if(S.ph==="E"){if(resultGid!==S.gid)showResult(S);return}
+  if(S.ph==="I"||S.ph==="D"){setInfo(S);if(screenNow==="play")screen("lobby");return}   // result screen stays until dismissed
+  if(screenNow!=="play")screen("play");                                                   // S, P, R, N: a game is in progress
+  $("rdLabel").textContent="Round "+S.round+" of "+S.rounds+" ("+S.diff+")";
   $("goal").textContent="Make "+S.need+" in "+S.limit+" seconds";
   $("need").textContent=S.need;$("made").textContent=S.made;$("total").textContent=S.total;
   $("clock").textContent=(S.ms/1000).toFixed(1);
@@ -162,50 +159,52 @@ function applyState(S){
   if($("pips").children.length!==S.need)$("pips").innerHTML=Array.from({length:S.need},()=>'<div class="pip"></div>').join("");
   [...$("pips").children].forEach((p,i)=>p.classList.toggle("made",i<S.made));
   show("bannerBox",S.ph!=="P");
-  $("bannerTxt").textContent=S.ph==="G"?"Get ready":"Round cleared";
-  if(prev&&prev.gid===S.gid&&S.made>prev.made){
+  const bt=$("bannerTxt");bt.className="big";
+  if(S.ph==="S"){bt.textContent="Get ready";$("bannerSub").textContent=""}
+  else if(S.ph==="R"){
+    bt.textContent=S.passed?"Round passed":"Round failed";bt.classList.add(S.passed?"win":"lose");
+    $("bannerSub").textContent=S.passed?(S.round<S.rounds?"Next round is coming up":"Final round complete"):"Game over";
+  }else if(S.ph==="N"){bt.textContent="Round "+S.round+" is next";$("bannerSub").textContent="Press START on the hoop"}
+  if(prev&&prev.gid===S.gid&&prev.round===S.round&&S.made>prev.made){
     const b=$("board");b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash");
     if(navigator.vibrate)navigator.vibrate(60);
   }
 }
 function showResult(S){
-  const won=S.ph==="W",cleared=won?3:Math.max(0,S.round-1);
-  $("resTitle").textContent=won?"You cleared every round":"Time is up";
-  $("resTitle").className="big "+(won?"win":"lose");
-  $("resText").textContent=(won?"All 3 rounds":"Rounds cleared: "+cleared)+" on "+S.diff+". Total shots made: "+S.total+".";
+  resultGid=S.gid;
+  $("resTitle").textContent=S.won?"You cleared every round":"Game over";
+  $("resTitle").className="big "+(S.won?"win":"lose");
+  $("resText").textContent=(S.won?"All "+S.rounds+" rounds":"Rounds cleared: "+S.cleared+" of "+S.rounds)+" on "+S.diff+". Total shots made: "+S.total+".";
   $("saveMsg").textContent="";screen("result");
-  if(navigator.vibrate)navigator.vibrate(won?[80,60,80]:300);
-  saveGame(S,won,cleared);
+  if(navigator.vibrate)navigator.vibrate(S.won?[80,60,80]:300);
+  saveGame(S);
 }
-async function saveGame(S,won,cleared){
+async function saveGame(S){
   if(!user){$("saveMsg").textContent="Sign in on the lobby screen to save games.";return}
   let saved=0;try{saved=+localStorage.getItem("savedGid")||0}catch(_){}
   if(S.gid===saved){$("saveMsg").textContent="Game already saved.";return}
-  const {error}=await db.from("game_sessions").insert({difficulty:S.diff,rounds_cleared:cleared,total_shots:S.total,won,play_date:today()});
+  const {error}=await db.from("game_sessions").insert({difficulty:S.diff,rounds_cleared:S.cleared,total_shots:S.total,won:S.won,play_date:today()});
   if(error){$("saveMsg").textContent="Could not save: "+error.message;return}
   try{localStorage.setItem("savedGid",String(S.gid))}catch(_){}
   $("saveMsg").textContent="Game saved to your account.";
   if(me)refreshSocial();
 }
+$("againBtn").onclick=()=>screen("lobby");
 
-function setConn(on){
-  $("conn").textContent=on?"Hoop connected":"Connect hoop";$("conn").classList.toggle("on",on);
-  $("startBtn").disabled=!on;$("startBtn").textContent=on?"Start game":"Connect the hoop to start";
-}
+function setConn(on){$("conn").textContent=on?"Hoop connected":"Connect hoop";$("conn").classList.toggle("on",on)}
 if(!navigator.bluetooth){$("conn").disabled=true;$("conn").textContent="Bluetooth unavailable (use Chrome or Bluefy)"}
 $("conn").onclick=async()=>{
   if(device&&device.gatt.connected){device.gatt.disconnect();return}
   try{
     device=await navigator.bluetooth.requestDevice({filters:[{services:[SERVICE_UUID]}]});
     device.addEventListener("gattserverdisconnected",()=>{
-      clearInterval(window._pt);stateChar=cmdChar=null;cur=null;setConn(false);setDiff(null);screen("lobby");feed("disconnected")});
+      clearInterval(window._pt);stateChar=null;cur=null;setConn(false);setInfo(null);screen("lobby");feed("disconnected")});
     const svc=await (await device.gatt.connect()).getPrimaryService(SERVICE_UUID);
     stateChar=await svc.getCharacteristic(STATE_UUID);
-    cmdChar=await svc.getCharacteristic(CMD_UUID);
     const dec=v=>new TextDecoder().decode(v);
     applyState(parseState(dec(await stateChar.readValue())));
     setConn(true);feed("connected, reading game state every 150 ms");
-    // Read the state on a timer: more reliable than notifications across browsers
+    // Read on a timer: more reliable than notifications across browsers
     clearInterval(window._pt);let busy=false;
     window._pt=setInterval(async()=>{
       if(busy||!stateChar||!device.gatt.connected)return;busy=true;
